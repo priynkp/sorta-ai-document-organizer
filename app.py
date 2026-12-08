@@ -52,10 +52,7 @@ st.set_page_config(page_title="SortA", page_icon="🗂️", layout="wide")
 # The key stays outside the code, so it is not uploaded with the project.
 api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
 if not api_key:
-    st.error(
-        "OPENROUTER_API_KEY is missing. Set it in PowerShell, then start "
-        "Streamlit from that same terminal. Do not share your key."
-    )
+    st.error("The demo is not configured right now. Please try again later.")
     st.stop()
 if any(ord(char) < 33 or ord(char) > 126 for char in api_key):
     st.error(
@@ -758,10 +755,7 @@ def page_upload():
         camera_shot = st.camera_input("Take a photo of your receipt")
         if camera_shot is not None:
             uploaded_files.append(camera_shot)
-    st.caption(
-        "Files are sent to OpenRouter and its processing providers. "
-        "Use sample receipts without private details when testing."
-    )
+    st.caption("Demo only. Please upload sample receipts, no private details.")
 
     if not uploaded_files:
         return
@@ -999,12 +993,7 @@ def page_about():
         "count too. Check every amount before using or downloading it."
     )
     st.subheader("API key")
-    st.write(
-        "The key is read from the OPENROUTER_API_KEY environment variable, "
-        "so it never sits in the code. Set it in PowerShell with "
-        '`$env:OPENROUTER_API_KEY = Read-Host "Paste key"`, then start '
-        "Streamlit from the same terminal."
-    )
+    st.write("The AI key is stored securely on the server and is never shown in the app.")
     st.subheader("Privacy")
     st.write(
         "Uploaded files are sent to OpenRouter and its processing providers "
