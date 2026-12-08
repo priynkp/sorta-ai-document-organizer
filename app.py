@@ -426,6 +426,13 @@ h3 { text-shadow: 0 0 1px rgba(0,240,255,.9), 0 0 2px rgba(0,240,255,.4) !import
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"], .stTextInput input, .stTextArea textarea {
     background-color: #150a24 !important; color: #f5ecff !important; border-color: #00f0ff !important;
 }
+
+/* Touch safety: never let decorative styling intercept taps on the uploader */
+[data-testid="stFileUploader"], [data-testid="stFileUploaderDropzone"],
+[data-testid="stFileUploaderDropzone"] button, [data-testid="stFileUploaderDropzone"] input[type="file"] {
+    pointer-events: auto !important; touch-action: manipulation;
+}
+[data-testid="stFileUploaderDropzone"] button { min-height: 44px; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -596,6 +603,17 @@ def extract_bill(uploaded_file, progress=None):
         if not raw_bytes:
             raise ValueError("This file is empty. Upload a valid receipt.")
         extension = uploaded_file.name.rsplit(".", 1)[-1].lower()
+        # Android can hand over names with no extension or an odd one; fall
+        # back to the MIME type the browser reported.
+        type_to_ext = {
+            "image/jpeg": "jpg", "image/jpg": "jpg", "image/pjpeg": "jpg",
+            "image/png": "png", "image/webp": "webp",
+            "application/pdf": "pdf",
+        }
+        if extension not in ("jpg", "jpeg", "png", "webp", "pdf"):
+            extension = type_to_ext.get(
+                (getattr(uploaded_file, "type", "") or "").lower(), extension
+            )
         mime_types = {
             "jpg": "image/jpeg", "jpeg": "image/jpeg",
             "png": "image/png", "webp": "image/webp", "pdf": "application/pdf",
@@ -727,9 +745,19 @@ def page_upload():
 
     uploaded_files = st.file_uploader(
         "Drag and drop files here, or click to browse",
-        type=["jpg", "jpeg", "png", "webp", "pdf"],
+        type=["jpg", "jpeg", "png", "webp", "pdf",
+              "JPG", "JPEG", "PNG", "WEBP", "PDF"],
         accept_multiple_files=True,
     )
+    uploaded_files = list(uploaded_files or [])
+    with st.expander("📷 On a phone and the upload button does nothing? Use the camera"):
+        st.caption(
+            "If picking a file does not show up, take a photo of the receipt "
+            "here instead. Tip: keep this tab open while choosing a file."
+        )
+        camera_shot = st.camera_input("Take a photo of your receipt")
+        if camera_shot is not None:
+            uploaded_files.append(camera_shot)
     st.caption(
         "Files are sent to OpenRouter and its processing providers. "
         "Use sample receipts without private details when testing."
